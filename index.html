@@ -1,0 +1,884 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#eff4eb">
+  <title>루멘 산책단 — 걸으며 만나는 작은 생명체</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Outfit:wght@400;500;600;700;800&display=swap');
+    :root {
+      color-scheme: light;
+      --ink: #20352f; --muted: #71847b; --paper: #eff4eb; --card: #fffefa;
+      --green: #2f8b68; --mint: #d7eddf; --line: #e3e9df; --yellow: #f0bf57;
+      font-family: Outfit, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body { min-width: 320px; min-height: 100vh; margin: 0; color: var(--ink); background: var(--paper); }
+    button { font: inherit; }
+    .shell { max-width: 1350px; margin: auto; padding: 22px 34px 35px; }
+    .topbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 25px; }
+    .brand { display: flex; align-items: center; gap: 11px; }
+    .brand-mark { display: grid; width: 42px; height: 42px; place-items: center; border-radius: 15px; color: white; background: var(--green); box-shadow: 0 5px 13px #2f8b6830; }
+    .brand-mark svg { width: 25px; }
+    .brand-name { font-size: 15px; font-weight: 800; letter-spacing: .08em; }
+    .brand-caption { margin-top: 2px; color: var(--muted); font: 9px 'DM Mono', monospace; letter-spacing: .16em; }
+    .top-right { display: flex; align-items: center; gap: 9px; }
+    .weather { padding: 9px 13px; border: 1px solid var(--line); border-radius: 999px; background: #ffffffa8; color: #647a6d; font-size: 11px; }
+    .weather b { color: var(--ink); }
+    .intro { display: flex; align-items: end; justify-content: space-between; gap: 14px; margin-bottom: 17px; }
+    .eyebrow { color: var(--green); font: 10px 'DM Mono', monospace; letter-spacing: .16em; }
+    h1 { margin: 7px 0 5px; font-size: clamp(25px, 3.2vw, 36px); letter-spacing: -.05em; }
+    .subtitle { margin: 0; color: var(--muted); font-size: 13px; }
+    .walk-card { display: flex; align-items: center; gap: 12px; padding: 11px 15px; border: 1px solid var(--line); border-radius: 14px; background: var(--card); }
+    .walk-icon { display: grid; width: 35px; height: 35px; place-items: center; border-radius: 12px; color: var(--green); background: var(--mint); font-size: 18px; }
+    .walk-label { color: var(--muted); font: 9px 'DM Mono', monospace; letter-spacing: .08em; }
+    .walk-value { margin-top: 2px; font-size: 13px; font-weight: 700; }
+    .layout { display: grid; grid-template-columns: minmax(0, 1fr) 294px; gap: 16px; align-items: start; }
+    .map-card, .panel { overflow: hidden; border: 1px solid var(--line); border-radius: 18px; background: var(--card); box-shadow: 0 10px 34px #41563d0a; }
+    .map-wrap { position: relative; }
+    #mapCanvas { display: block; width: 100%; aspect-ratio: 1.57; min-height: 350px; background: #e8efdf; touch-action: none; }
+    .map-head { position: absolute; z-index: 1; inset: 14px 14px auto; display: flex; align-items: start; justify-content: space-between; pointer-events: none; }
+    .map-pill { padding: 9px 12px; border: 1px solid #ffffffd9; border-radius: 12px; background: #fffef2e8; box-shadow: 0 4px 14px #263e2912; color: #496258; font-size: 10px; backdrop-filter: blur(7px); }
+    .map-pill strong { color: var(--ink); }
+    .map-tools { display: grid; gap: 7px; pointer-events: auto; }
+    .map-button { display: grid; width: 37px; height: 37px; place-items: center; cursor: pointer; border: 1px solid #ffffffd9; border-radius: 12px; background: #fffef2ed; color: #4a665a; box-shadow: 0 4px 14px #263e2912; font-size: 17px; }
+    .map-button:hover { color: var(--green); transform: translateY(-1px); }
+    .map-bottom { position: absolute; right: 14px; bottom: 13px; left: 14px; display: flex; justify-content: space-between; align-items: end; pointer-events: none; }
+    .map-note { max-width: 245px; padding: 8px 11px; border: 1px solid #ffffffc9; border-radius: 11px; color: #587065; background: #fffef0e8; font-size: 10px; line-height: 1.45; }
+    .map-note b { color: #2f7559; }
+    .map-scale { padding: 6px 9px; border-radius: 9px; color: #587065; background: #fffef0de; font: 9px 'DM Mono', monospace; }
+    .map-footer { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 15px; }
+    .map-legend { display: flex; align-items: center; gap: 14px; color: var(--muted); font-size: 10px; }
+    .legend-item { display: inline-flex; align-items: center; gap: 5px; }
+    .legend-dot { width: 8px; height: 8px; border-radius: 50%; background: #e19c65; }
+    .legend-dot.player { background: var(--green); }
+    .legend-dot.point { background: #edb952; }
+    .location-button, .primary-button { cursor: pointer; border: 0; border-radius: 10px; color: white; background: var(--green); font-weight: 700; transition: .15s ease; }
+    .location-button { padding: 10px 13px; white-space: nowrap; font-size: 10px; }
+    .location-button:hover, .primary-button:hover { background: #236d51; transform: translateY(-1px); }
+    .location-button:disabled { cursor: wait; opacity: .7; transform: none; }
+    .sidebar { display: grid; gap: 13px; }
+    .panel { padding: 16px; }
+    .panel-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 13px; }
+    .panel-head h2 { margin: 0; font-size: 13px; }
+    .panel-head span { color: var(--muted); font: 9px 'DM Mono', monospace; letter-spacing: .1em; }
+    .stat-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .stat { padding: 10px; border: 1px solid #edf0e9; border-radius: 11px; background: #f8faf5; }
+    .stat-label { color: var(--muted); font-size: 10px; }
+    .stat-value { margin-top: 3px; color: #2f7559; font: 600 18px 'DM Mono', monospace; }
+    .buddy { display: flex; align-items: center; gap: 12px; padding: 11px; border: 1px solid #e8eee4; border-radius: 13px; background: #f8faf5; }
+    .buddy-art { display: grid; width: 51px; height: 51px; flex: 0 0 51px; place-items: center; border-radius: 16px; background: #e1f1dc; font-size: 29px; }
+    .buddy-name { font-size: 12px; font-weight: 800; }
+    .buddy-type { margin-top: 3px; color: var(--muted); font-size: 10px; }
+    .buddy-xp { margin-top: 7px; overflow: hidden; height: 5px; border-radius: 99px; background: #e2e9df; }
+    .buddy-xp i { display: block; width: 45%; height: 100%; border-radius: inherit; background: #80b985; }
+    .collection { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; }
+    .collection-slot { display: grid; min-height: 53px; place-items: center; border: 1px solid #edf0e9; border-radius: 11px; background: #f8faf5; font-size: 23px; }
+    .collection-slot.empty { color: #c3cec2; font-size: 14px; }
+    .collection-count { color: var(--muted); font: 9px 'DM Mono', monospace; }
+    .tip { padding: 11px 12px; border: 1px solid #f0e5c4; border-radius: 12px; color: #7d765d; background: #fffaf0; font-size: 10px; line-height: 1.55; }
+    .tip b { color: #a37c2e; }
+    .toast { position: fixed; z-index: 10; bottom: 22px; left: 50%; max-width: calc(100vw - 30px); padding: 11px 16px; transform: translate(-50%, 15px); opacity: 0; pointer-events: none; border-radius: 12px; color: white; background: #284a3c; box-shadow: 0 8px 24px #172f2433; font-size: 12px; transition: .2s ease; }
+    .toast.show { transform: translate(-50%, 0); opacity: 1; }
+    .overlay { position: fixed; z-index: 8; inset: 0; display: grid; place-items: center; padding: 18px; background: #24352f66; backdrop-filter: blur(5px); }
+    .overlay.hidden { display: none; }
+    .dialog { position: relative; width: min(390px, 100%); padding: 25px; text-align: center; border: 1px solid #e6ecdf; border-radius: 22px; background: var(--card); box-shadow: 0 22px 70px #253d2f30; }
+    .overlay.capture-overlay { padding: 0; background: #203c31; }
+    .dialog.capture-dialog { width: 100%; height: 100%; max-width: none; padding: 0; overflow: hidden; border: 0; border-radius: 0; text-align: left; background: #9dcf9a; box-shadow: none; }
+    .encounter-canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; }
+    .capture-head { position: absolute; z-index: 1; top: max(18px, env(safe-area-inset-top)); right: 18px; left: 18px; display: flex; align-items: start; justify-content: space-between; pointer-events: none; }
+    .capture-close { display: grid; width: 42px; height: 42px; place-items: center; cursor: pointer; pointer-events: auto; border: 1px solid #ffffff85; border-radius: 50%; color: white; background: #294d3f72; font-size: 21px; backdrop-filter: blur(6px); }
+    .capture-title { margin-left: auto; padding: 10px 15px; border: 1px solid #ffffffaa; border-radius: 14px; color: #2e4a3c; background: #fffef0ed; box-shadow: 0 5px 16px #27422a20; text-align: right; }
+    .capture-title small { display: block; color: #768672; font: 9px 'DM Mono', monospace; letter-spacing: .1em; }
+    .capture-title strong { display: block; margin-top: 3px; font-size: 15px; }
+    .capture-footer { position: absolute; z-index: 1; right: 0; bottom: max(17px, env(safe-area-inset-bottom)); left: 0; display: flex; flex-direction: column; align-items: center; gap: 10px; pointer-events: none; }
+    .capture-help { padding: 8px 13px; border: 1px solid #ffffffad; border-radius: 99px; color: #365346; background: #fffef0e8; font-size: 11px; text-align: center; box-shadow: 0 4px 14px #2c46321c; }
+    .capture-actions { display: flex; align-items: center; gap: 12px; }
+    .throw-count { min-width: 66px; padding: 9px 11px; border-radius: 99px; color: white; background: #294d3fbd; font: 10px 'DM Mono', monospace; text-align: center; }
+    .quick-throw { padding: 12px 19px; cursor: pointer; pointer-events: auto; border: 1px solid #ffffffa6; border-radius: 99px; color: white; background: #328b68; box-shadow: 0 5px 15px #29482d38; font-size: 12px; font-weight: 800; }
+    .quick-throw:hover { background: #236d51; transform: translateY(-1px); }
+    .capture-status { min-height: 15px; color: #294d3f; font-size: 11px; font-weight: 700; text-shadow: 0 1px 5px #fff9; }
+    .capture-result-dialog { display: grid; width: 100%; height: 100%; place-content: center; justify-items: center; gap: 10px; padding: 24px; text-align: center; color: #294d3f; background: linear-gradient(#b8dce2 0 42%, #d7edce 42% 60%, #8fbd80 60%); }
+    .capture-result-art { display: grid; width: 150px; height: 150px; place-items: center; border: 2px solid #ffffffad; border-radius: 48px; background: #fffef0a6; box-shadow: 0 10px 35px #38543b26; font-size: 86px; animation: celebrate .55s cubic-bezier(.2,.8,.2,1) both; }
+    .capture-result-kicker { margin-top: 9px; color: #347b5c; font: 10px 'DM Mono', monospace; letter-spacing: .17em; }
+    .capture-result-dialog h2 { margin: 0; font-size: clamp(29px, 7vw, 43px); letter-spacing: -.05em; }
+    .capture-result-dialog p { margin: 0 0 12px; color: #526d5b; font-size: 13px; }
+    .result-return { padding: 13px 22px; cursor: pointer; border: 0; border-radius: 99px; color: white; background: #328b68; font-size: 12px; font-weight: 800; box-shadow: 0 5px 15px #29482d38; }
+    @keyframes celebrate { from { opacity: 0; transform: scale(.5) rotate(-12deg); } to { opacity: 1; transform: scale(1) rotate(0); } }
+    @media (max-width: 480px) {
+      .capture-head { top: max(12px, env(safe-area-inset-top)); right: 12px; left: 12px; }
+      .capture-title { padding: 8px 11px; }
+      .capture-footer { bottom: max(13px, env(safe-area-inset-bottom)); gap: 8px; }
+      .capture-help { max-width: calc(100vw - 32px); font-size: 10px; }
+    }
+    .toast, .dialog, .panel, .map-card { -webkit-tap-highlight-color: transparent; }
+    button:focus-visible { outline: 3px solid #85bda0; outline-offset: 3px; }
+    @media (max-width: 900px) { .shell { padding: 19px 20px 28px; } .layout { grid-template-columns: minmax(0, 1fr) 265px; gap: 12px; } .panel { padding: 13px; } }
+    @media (max-width: 700px) {
+      .shell { padding: 15px 12px 25px; }
+      .topbar { margin-bottom: 19px; }
+      .intro { align-items: start; }
+      .weather { font-size: 0; padding: 9px 11px; }
+      .weather b { font-size: 11px; }
+      .walk-card { padding: 8px; }
+      .walk-icon { width: 31px; height: 31px; }
+      .walk-label { font-size: 8px; }
+      .walk-value { font-size: 11px; }
+      .subtitle { max-width: 275px; font-size: 11px; }
+      .layout { grid-template-columns: 1fr; }
+      #mapCanvas { aspect-ratio: 1.2; min-height: 350px; }
+      .sidebar { grid-template-columns: 1fr 1fr; }
+      .tip-panel { grid-column: 1 / -1; }
+      .map-footer { align-items: start; }
+      .map-legend { flex-wrap: wrap; gap: 8px; }
+      .location-button { padding: 9px 10px; font-size: 9px; }
+    }
+    @media (max-width: 440px) {
+      .sidebar { grid-template-columns: 1fr; }
+      .tip-panel { grid-column: auto; }
+      .map-head { inset: 10px 10px auto; }
+      .map-pill { padding: 7px 9px; font-size: 9px; }
+      .map-note { max-width: 200px; font-size: 9px; }
+      .map-footer { padding: 10px; }
+      .map-legend { max-width: 180px; font-size: 9px; }
+    }
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none"><path d="M12 2.8c-4.1 0-7.3 3.1-7.3 7.1 0 5.2 7.3 11.3 7.3 11.3s7.3-6.1 7.3-11.3c0-4-3.2-7.1-7.3-7.1Z" stroke="currentColor" stroke-width="1.5"/><circle cx="12" cy="10" r="2.8" fill="currentColor"/></svg>
+        </div>
+        <div><div class="brand-name">루멘 산책단</div><div class="brand-caption">LUMEN WALK CLUB</div></div>
+      </div>
+      <div class="top-right"><div class="weather">오늘의 하늘&nbsp; <b>맑음 · 18°</b></div></div>
+    </header>
+
+    <section class="intro">
+      <div>
+        <div class="eyebrow">오늘도 새로운 친구를 만나요</div>
+        <h1>동네에 숨은 작은 생명체</h1>
+        <p class="subtitle">천천히 걸으며 만나고, 빛의 볼을 던져 친구를 도감에 기록해 보세요.</p>
+      </div>
+      <div class="walk-card"><div class="walk-icon">⌁</div><div><div class="walk-label">오늘 걸은 거리</div><div class="walk-value" id="distance">0 m</div></div></div>
+    </section>
+
+    <section class="layout" aria-label="산책 수집 게임">
+      <div class="map-card">
+        <div class="map-wrap">
+          <canvas id="mapCanvas" aria-label="주변 산책 지도. 가까운 생명체 마커를 눌러 발견할 수 있습니다."></canvas>
+          <div class="map-head">
+            <div class="map-pill"><strong id="areaName">햇살 동네</strong> &nbsp;·&nbsp; <span id="gpsStatus">산책 탐험</span></div>
+            <div class="map-tools">
+              <button class="map-button" id="recenterButton" aria-label="내 위치로 이동" title="내 위치로 이동">◎</button>
+              <button class="map-button" id="zoomButton" aria-label="지도 확대" title="지도 확대">＋</button>
+            </div>
+          </div>
+          <div class="map-bottom">
+            <div class="map-note"><b>발견!</b> 지도 위 친구를 누르면 만남 화면에서 볼을 던질 수 있어요.</div>
+            <div class="map-scale">산책 지도 · 실제 길과 다를 수 있어요</div>
+          </div>
+        </div>
+        <div class="map-footer">
+          <div class="map-legend">
+            <span class="legend-item"><i class="legend-dot player"></i>내 위치</span>
+            <span class="legend-item"><i class="legend-dot"></i>발견 가능한 친구</span>
+            <span class="legend-item"><i class="legend-dot point"></i>산책 쉼터</span>
+          </div>
+          <button class="location-button" id="locationButton">⌖ 내 위치 사용</button>
+        </div>
+      </div>
+      <aside class="sidebar">
+        <section class="panel">
+          <div class="panel-head"><h2>오늘의 산책</h2><span>WALK LOG</span></div>
+          <div class="stat-row">
+            <div class="stat"><div class="stat-label">만난 친구</div><div class="stat-value" id="meetCount">0</div></div>
+            <div class="stat"><div class="stat-label">새로운 발견</div><div class="stat-value" id="newCount">0</div></div>
+          </div>
+        </section>
+        <section class="panel">
+          <div class="panel-head"><h2>산책 메이트</h2><span>YOUR BUDDY</span></div>
+          <div class="buddy">
+            <div class="buddy-art" aria-hidden="true">🍃</div>
+            <div style="flex:1"><div class="buddy-name">모스리</div><div class="buddy-type">풀잎 친구 · 함께 걷는 중</div><div class="buddy-xp"><i></i></div></div>
+          </div>
+        </section>
+        <section class="panel">
+          <div class="panel-head"><h2>나의 발견 도감</h2><span class="collection-count" id="collectionCount">0종</span></div>
+          <div class="collection" id="collection"></div>
+        </section>
+        <section class="panel tip-panel">
+          <div class="panel-head"><h2>산책 노트</h2><span>FIELD NOTE</span></div>
+          <div class="tip"><b>안전이 먼저예요.</b> 주변을 살피며 안전한 곳에서만 화면을 확인해 주세요. GPS는 선택 사항이며, 데모 모드에서도 둘러볼 수 있어요.</div>
+        </section>
+      </aside>
+    </section>
+  </main>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <div class="overlay hidden" id="overlay" role="dialog" aria-modal="true" aria-labelledby="dialogTitle">
+    <div class="dialog" id="dialog"></div>
+  </div>
+
+  <script>
+    (() => {
+      'use strict';
+      const canvas = document.getElementById('mapCanvas');
+      const ctx = canvas.getContext('2d');
+      const overlay = document.getElementById('overlay');
+      const dialog = document.getElementById('dialog');
+      let encounterCanvas = null, encounterCtx = null, encounterWidth = 0, encounterHeight = 0;
+      let encounterState = null;
+      const species = [
+        { id: 'mossri', name: '모스리', kind: '풀잎 친구', emoji: '🍃', color: '#75ad71', rarity: '흔함' },
+        { id: 'bubblu', name: '버블루', kind: '물방울 친구', emoji: '💧', color: '#6aa8ca', rarity: '흔함' },
+        { id: 'solbit', name: '솔비트', kind: '햇살 친구', emoji: '☀️', color: '#edb94e', rarity: '드묾' },
+        { id: 'gureum', name: '구르미', kind: '구름 친구', emoji: '☁️', color: '#a194d0', rarity: '드묾' },
+        { id: 'kkotbi', name: '꽃비', kind: '꽃잎 친구', emoji: '🌸', color: '#df8cac', rarity: '아주 드묾' },
+        { id: 'bamgwi', name: '밤귀', kind: '달빛 친구', emoji: '🌙', color: '#7389bc', rarity: '아주 드묾' }
+      ];
+      const points = [
+        { x: .20, y: .26, name: '작은 공원', kind: 'park' },
+        { x: .76, y: .67, name: '산책 쉼터', kind: 'rest' },
+        { x: .48, y: .17, name: '동네 정원', kind: 'garden' }
+      ];
+      const creatures = [];
+      let width = 0, height = 0, dpr = 1, frame = 0, zoom = 1;
+      let player = { x: .5, y: .52 }, keys = new Set(), pointer = null, lastMove = 0;
+      let geoWatch = null, geoAnchor = null, previousGeo = null, walkedMeters = 0;
+      let meetCount = 0, newCount = 0, toastTimer = 0, selected = null, locationMode = false;
+      let collected = new Set();
+      const storeKey = 'lumen-walk-discoveries-v1';
+
+      function resize() {
+        const rect = canvas.getBoundingClientRect();
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+        width = rect.width; height = rect.height;
+        canvas.width = Math.round(width * dpr); canvas.height = Math.round(height * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        draw();
+        resizeEncounter();
+      }
+
+      function resizeEncounter() {
+        if (!encounterCanvas || !encounterCtx) return;
+        const rect = encounterCanvas.getBoundingClientRect();
+        encounterWidth = rect.width;
+        encounterHeight = rect.height;
+        encounterCanvas.width = Math.round(encounterWidth * dpr);
+        encounterCanvas.height = Math.round(encounterHeight * dpr);
+        encounterCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      function randPoint(minDistance = .15) {
+        let x, y, tries = 0;
+        do {
+          x = .08 + Math.random() * .84;
+          y = .14 + Math.random() * .72;
+          tries++;
+        } while (Math.hypot((x - player.x) * width, (y - player.y) * height) < minDistance * Math.min(width, height) && tries < 30);
+        return { x, y };
+      }
+
+      function addCreature() {
+        if (creatures.filter(c => !c.caught).length >= 8) return;
+        const available = species.filter(s => !creatures.some(c => c.species.id === s.id && !c.caught));
+        if (!available.length) return;
+        const rare = Math.random();
+        let pool = available;
+        if (rare < .10) pool = available.filter(s => s.rarity === '아주 드묾');
+        else if (rare < .34) pool = available.filter(s => s.rarity !== '흔함');
+        if (!pool.length) pool = available;
+        const spec = pool[Math.floor(Math.random() * pool.length)];
+        const point = randPoint(.13);
+        creatures.push({ id: `${spec.id}-${Date.now()}-${Math.random()}`, species: spec, x: point.x, y: point.y, phase: Math.random() * Math.PI * 2, caught: false });
+        draw();
+      }
+
+      function loadCollection() {
+        try {
+          const saved = JSON.parse(localStorage.getItem(storeKey) || '[]');
+          if (Array.isArray(saved)) collected = new Set(saved.filter(id => species.some(s => s.id === id)));
+        } catch (error) {
+          console.warn('저장된 도감을 읽지 못했습니다.', error);
+          showToast('도감 정보를 불러오지 못했어요. 이번 발견은 현재 화면에서 기록됩니다.');
+        }
+        renderCollection();
+      }
+
+      function saveCollection() {
+        try { localStorage.setItem(storeKey, JSON.stringify([...collected])); }
+        catch (error) {
+          console.warn('도감을 저장하지 못했습니다.', error);
+          showToast('브라우저 저장 공간에 도감을 기록하지 못했어요.');
+        }
+      }
+
+      function draw() {
+        if (!width || !height) return;
+        ctx.clearRect(0, 0, width, height);
+        ctx.fillStyle = '#e9efdf'; ctx.fillRect(0, 0, width, height);
+        ctx.save();
+        ctx.translate(width / 2 - player.x * width * zoom, height / 2 - player.y * height * zoom);
+        ctx.scale(zoom, zoom);
+        drawParks();
+        drawRoads();
+        drawBuildings();
+        drawPoints();
+        drawCreatures();
+        drawPlayer();
+        ctx.restore();
+      }
+
+      function drawParks() {
+        ctx.fillStyle = '#d7e8ce';
+        roundedRect(.045 * width, .16 * height, .26 * width, .24 * height, 24); ctx.fill();
+        roundedRect(.68 * width, .43 * height, .28 * width, .36 * height, 28); ctx.fill();
+        ctx.fillStyle = '#c9dfc2';
+        for (const [x, y] of [[.11,.22],[.24,.31],[.73,.51],[.86,.70],[.77,.76],[.21,.35]]) {
+          ctx.beginPath(); ctx.arc(x * width, y * height, 12, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.strokeStyle = '#f7f3dc'; ctx.lineWidth = 8; ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.moveTo(.06 * width, .31 * height); ctx.quadraticCurveTo(.17 * width, .23 * height, .28 * width, .35 * height); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(.70 * width, .59 * height); ctx.quadraticCurveTo(.80 * width, .52 * height, .92 * width, .70 * height); ctx.stroke();
+      }
+
+      function drawRoads() {
+        const roads = [
+          [[-.04,.53],[.22,.47],[.42,.51],[.63,.43],[1.04,.47]],
+          [[.36,-.04],[.40,.22],[.38,.50],[.46,.75],[.43,1.05]],
+          [[-.03,.81],[.20,.73],[.42,.79],[.68,.74],[1.04,.84]],
+          [[.77,-.03],[.73,.22],[.78,.44],[.71,.70],[.76,1.04]],
+          [[.08,.12],[.19,.25],[.30,.42],[.34,.60],[.22,.89]],
+          [[.57,.14],[.66,.25],[.58,.44],[.61,.62],[.55,.91]]
+        ];
+        for (const road of roads) {
+          ctx.beginPath(); road.forEach(([x, y], i) => i ? ctx.lineTo(x * width, y * height) : ctx.moveTo(x * width, y * height));
+          ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = '#fffdf0'; ctx.lineWidth = 14; ctx.stroke();
+          ctx.strokeStyle = '#d9dfd0'; ctx.lineWidth = 1.2; ctx.stroke();
+        }
+        ctx.fillStyle = '#e4e9da'; ctx.font = '10px Outfit, sans-serif';
+        ctx.fillText('느티나무길', .48 * width, .39 * height);
+        ctx.fillText('햇살 산책로', .12 * width, .67 * height);
+      }
+
+      function drawBuildings() {
+        const blocks = [
+          [.48,.19,.09,.08], [.52,.29,.12,.07], [.08,.44,.10,.08], [.22,.56,.11,.08],
+          [.51,.58,.10,.09], [.84,.22,.11,.09], [.10,.86,.12,.08], [.83,.85,.11,.07],
+          [.46,.88,.08,.07], [.56,.10,.07,.07]
+        ];
+        blocks.forEach(([x,y,w,h], i) => {
+          ctx.fillStyle = i % 3 === 0 ? '#e5dcca' : '#e4e6d9';
+          roundedRect(x * width, y * height, w * width, h * height, 7); ctx.fill();
+          ctx.fillStyle = '#d8e1d1';
+          for (let wx = x + .02; wx < x + w - .01; wx += .035) {
+            ctx.fillRect(wx * width, (y + .02) * height, 4, 4);
+            ctx.fillRect(wx * width, (y + h - .03) * height, 4, 4);
+          }
+        });
+      }
+
+      function drawPoints() {
+        points.forEach(point => {
+          const x = point.x * width, y = point.y * height, pulse = 1 + Math.sin(Date.now() / 460 + x) * .06;
+          ctx.save(); ctx.translate(x, y); ctx.scale(pulse, pulse);
+          ctx.fillStyle = '#f3bd56'; ctx.beginPath(); ctx.arc(0, 0, 12, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = '#fff9e7'; ctx.lineWidth = 2; ctx.stroke();
+          ctx.fillStyle = '#fff'; ctx.font = '12px Outfit'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+          ctx.fillText('✦', 0, 1); ctx.restore();
+        });
+      }
+
+      function drawCreatures() {
+        creatures.forEach(creature => {
+          if (creature.caught) return;
+          const x = creature.x * width, y = creature.y * height;
+          const bounce = Math.sin(Date.now() / 280 + creature.phase) * 3;
+          ctx.save(); ctx.translate(x, y + bounce);
+          ctx.fillStyle = '#ffffffa8'; ctx.beginPath(); ctx.ellipse(0, 15, 16, 5, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = creature.species.color; ctx.beginPath(); ctx.arc(0, 0, 18, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2; ctx.stroke();
+          ctx.font = '19px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(creature.species.emoji, 0, 1);
+          ctx.fillStyle = '#fffefa'; roundedRect(-32, -37, 64, 17, 7); ctx.fill();
+          ctx.fillStyle = '#365747'; ctx.font = '9px Outfit, sans-serif'; ctx.fillText(creature.species.name, 0, -29);
+          ctx.restore();
+        });
+      }
+
+      function drawPlayer() {
+        const x = player.x * width, y = player.y * height;
+        const pulse = 1 + Math.sin(Date.now() / 330) * .08;
+        ctx.save(); ctx.translate(x, y); ctx.scale(pulse, pulse);
+        ctx.fillStyle = '#4caa7c35'; ctx.beginPath(); ctx.arc(0, 0, 29, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#328b68'; ctx.beginPath(); ctx.arc(0, 0, 12, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#fff'; ctx.lineWidth = 3; ctx.stroke();
+        ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(0, 0, 4, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+      }
+
+      function roundedRect(x, y, w, h, r) {
+        ctx.beginPath(); ctx.roundRect(x, y, w, h, r);
+      }
+
+      function animation() {
+        draw();
+        frame = requestAnimationFrame(animation);
+      }
+
+      function renderCollection() {
+        const root = document.getElementById('collection');
+        const owned = species.filter(s => collected.has(s.id));
+        document.getElementById('collectionCount').textContent = `${owned.length}/${species.length}종`;
+        root.innerHTML = '';
+        for (let i = 0; i < 8; i++) {
+          const slot = document.createElement('div');
+          slot.className = `collection-slot${owned[i] ? '' : ' empty'}`;
+          if (owned[i]) { slot.textContent = owned[i].emoji; slot.title = owned[i].name; }
+          else slot.textContent = '＋';
+          root.appendChild(slot);
+        }
+      }
+
+      function showCreature(creature) {
+        selected = creature;
+        encounterState = { phase: 'idle', attempts: 3, drag: null, aim: null, throwProgress: 0, captureProgress: 0, hit: false };
+        const s = creature.species;
+        dialog.classList.remove('capture-result-dialog');
+        dialog.classList.add('capture-dialog');
+        overlay.classList.add('capture-overlay');
+        dialog.innerHTML = `<canvas class="encounter-canvas" id="encounterCanvas" aria-label="${s.name}에게 볼을 던져 보세요."></canvas><div class="capture-head"><button class="capture-close" id="encounterClose" aria-label="만남 닫기">×</button><div class="capture-title"><small>산책 중 만난 친구 · ${s.rarity}</small><strong>${s.name} <span style="font-size:10px;font-weight:500">${s.kind}</span></strong></div></div><div class="capture-footer"><div class="capture-status" id="captureStatus">아래 빛의 볼을 친구 쪽으로 끌어 던져 보세요</div><div class="capture-help">볼을 잡고 생명체 쪽으로 드래그한 뒤 놓으세요</div><div class="capture-actions"><div class="throw-count" id="throwCount">볼 3개</div><button class="quick-throw" id="quickThrow">가운데로 던지기&nbsp; ↗</button></div></div>`;
+        encounterCanvas = document.getElementById('encounterCanvas');
+        encounterCtx = encounterCanvas.getContext('2d');
+        resizeEncounter();
+        document.getElementById('encounterClose').addEventListener('click', closeDialog);
+        document.getElementById('quickThrow').addEventListener('click', () => {
+          if (encounterState.attempts <= 0) { closeDialog(); return; }
+          startThrow(encounterWidth / 2, encounterHeight * .42);
+        });
+        encounterCanvas.addEventListener('pointerdown', event => {
+          if (encounterState.phase !== 'idle' || encounterState.attempts <= 0) return;
+          const point = encounterPosition(event);
+          const ball = ballStart();
+          if (Math.hypot(point.x - ball.x, point.y - ball.y) > 58) return;
+          encounterCanvas.setPointerCapture(event.pointerId);
+          encounterState.drag = point;
+          encounterState.aim = point;
+        });
+        encounterCanvas.addEventListener('pointermove', event => {
+          if (encounterState.drag) encounterState.aim = encounterPosition(event);
+        });
+        encounterCanvas.addEventListener('pointerup', event => {
+          if (!encounterState.drag) return;
+          const point = encounterPosition(event);
+          encounterState.drag = null;
+          startThrow(point.x, point.y);
+        });
+        encounterCanvas.addEventListener('pointercancel', () => {
+          encounterState.drag = null;
+          encounterState.aim = null;
+        });
+        overlay.classList.remove('hidden');
+        document.getElementById('encounterClose').focus();
+      }
+
+      function meetCreature(creature) {
+        if (!creature || creature.caught) return;
+        creature.caught = true; meetCount++;
+        const isNew = !collected.has(creature.species.id);
+        if (isNew) { collected.add(creature.species.id); newCount++; saveCollection(); }
+        document.getElementById('meetCount').textContent = meetCount;
+        document.getElementById('newCount').textContent = newCount;
+        renderCollection();
+        selected = null;
+        encounterState = null;
+        encounterCanvas = null;
+        encounterCtx = null;
+        dialog.classList.remove('capture-dialog');
+        dialog.classList.add('capture-result-dialog');
+        dialog.innerHTML = `<div class="capture-result-art">${creature.species.emoji}</div><div class="capture-result-kicker">${isNew ? '새로운 발견 · 도감 등록' : '다시 만난 친구'}</div><h2>잡았다!</h2><p>${creature.species.name}가 산책 도감에 기록됐어요.</p><button class="result-return" id="resultReturn">산책 지도 돌아가기</button>`;
+        document.getElementById('resultReturn').addEventListener('click', () => {
+          closeDialog();
+          showToast(isNew ? `${creature.species.name}를 처음 만났어요! 도감에 기록했습니다.` : `${creature.species.name}와 다시 만났어요.`);
+        });
+        if (creatures.filter(c => !c.caught).length < 3) addCreature();
+        draw();
+      }
+
+      function closeDialog() {
+        overlay.classList.add('hidden');
+        overlay.classList.remove('capture-overlay');
+        dialog.classList.remove('capture-dialog', 'capture-result-dialog');
+        selected = null;
+        encounterState = null;
+        encounterCanvas = null;
+        encounterCtx = null;
+      }
+
+      function encounterPosition(event) {
+        const rect = encounterCanvas.getBoundingClientRect();
+        return { x: event.clientX - rect.left, y: event.clientY - rect.top };
+      }
+
+      function ballStart() {
+        return { x: encounterWidth / 2, y: encounterHeight - Math.max(92, encounterHeight * .14) };
+      }
+
+      function startThrow(x, y) {
+        if (!encounterState || encounterState.phase !== 'idle' || encounterState.attempts <= 0) return;
+        const start = ballStart();
+        const target = { x: encounterWidth / 2, y: encounterHeight * .42 };
+        const creatureSize = Math.min(78, Math.max(48, Math.min(encounterWidth, encounterHeight) * .14));
+        encounterState.aim = null;
+        encounterState.throwStart = start;
+        encounterState.throwEnd = { x, y };
+        encounterState.throwProgress = 0;
+        encounterState.hit = Math.hypot(x - target.x, y - target.y) <= creatureSize * 1.18;
+        encounterState.phase = 'throw';
+        setCaptureStatus('슝! 빛의 볼이 날아가요');
+      }
+
+      function setCaptureStatus(message) {
+        const status = document.getElementById('captureStatus');
+        if (status) status.textContent = message;
+      }
+
+      function updateEncounter(dt) {
+        if (!encounterState) return;
+        if (encounterState.phase === 'throw') {
+          encounterState.throwProgress = Math.min(1, encounterState.throwProgress + dt * 1.8);
+          if (encounterState.throwProgress >= 1) {
+            if (encounterState.hit) {
+              encounterState.phase = 'capture';
+              encounterState.captureProgress = 0;
+              setCaptureStatus('빛의 볼이 친구를 감싸고 있어요…');
+            } else {
+              encounterState.phase = 'idle';
+              encounterState.attempts--;
+              encounterState.aim = null;
+              setCaptureStatus(encounterState.attempts > 0 ? '앗, 빗나갔어요! 다시 조준해 보세요' : '볼을 다 썼어요. 친구는 지도에 남아 있어요');
+              const count = document.getElementById('throwCount');
+              if (count) count.textContent = `볼 ${encounterState.attempts}개`;
+              const button = document.getElementById('quickThrow');
+              if (button && encounterState.attempts === 0) button.textContent = '산책 지도로 돌아가기';
+            }
+          }
+        } else if (encounterState.phase === 'capture') {
+          encounterState.captureProgress = Math.min(1, encounterState.captureProgress + dt * 1.35);
+          if (encounterState.captureProgress >= 1) meetCreature(selected);
+        }
+      }
+
+      function drawEncounter() {
+        if (!encounterCtx || !encounterWidth || !encounterHeight) return;
+        const c = encounterCtx, w = encounterWidth, h = encounterHeight;
+        c.clearRect(0, 0, w, h);
+        const sky = c.createLinearGradient(0, 0, 0, h);
+        sky.addColorStop(0, '#9ed3e0'); sky.addColorStop(.48, '#d9edca'); sky.addColorStop(.49, '#a7ce8c'); sky.addColorStop(1, '#6caa70');
+        c.fillStyle = sky; c.fillRect(0, 0, w, h);
+
+        c.fillStyle = '#d1e8bf';
+        c.beginPath(); c.moveTo(0, h * .53); c.bezierCurveTo(w * .2, h * .42, w * .32, h * .55, w * .52, h * .48); c.bezierCurveTo(w * .73, h * .4, w * .84, h * .52, w, h * .44); c.lineTo(w, h * .73); c.lineTo(0, h * .73); c.fill();
+        c.fillStyle = '#91bd7c';
+        c.beginPath(); c.moveTo(0, h * .68); c.bezierCurveTo(w * .23, h * .56, w * .38, h * .71, w * .57, h * .62); c.bezierCurveTo(w * .76, h * .55, w * .9, h * .68, w, h * .6); c.lineTo(w, h); c.lineTo(0, h); c.fill();
+        c.fillStyle = '#7eae70'; c.fillRect(0, h * .78, w, h * .22);
+
+        c.fillStyle = '#f2d785'; c.beginPath(); c.arc(w * .82, h * .17, Math.min(w, h) * .055, 0, Math.PI * 2); c.fill();
+        drawSceneTree(c, w * .12, h * .52, Math.min(w, h) * .15);
+        drawSceneTree(c, w * .9, h * .55, Math.min(w, h) * .12);
+        for (let i = 0; i < 22; i++) {
+          const x = (i * 83 + 31) % w, y = h * (.71 + (i % 5) * .047);
+          c.fillStyle = i % 3 ? '#f6f1d8' : '#f1c782';
+          c.beginPath(); c.arc(x, y, 2 + i % 3, 0, Math.PI * 2); c.fill();
+        }
+
+        const targetX = w / 2, targetY = h * .42;
+        const creatureSize = Math.min(78, Math.max(48, Math.min(w, h) * .14));
+        const phase = encounterState.phase;
+        if (phase === 'idle' && encounterState.aim) {
+          const start = ballStart();
+          c.save(); c.setLineDash([6, 8]); c.strokeStyle = '#ffffffc9'; c.lineWidth = 2;
+          c.beginPath(); c.moveTo(start.x, start.y); c.lineTo(encounterState.aim.x, encounterState.aim.y); c.stroke(); c.restore();
+        }
+
+        if (phase === 'capture') {
+          const scale = 1 - encounterState.captureProgress;
+          if (scale > .04) drawCreatureArt(c, selected.species, targetX, targetY, creatureSize * scale, 1 - encounterState.captureProgress);
+          drawCaptureOrb(c, targetX, targetY, creatureSize * (.2 + encounterState.captureProgress * .18));
+          if (encounterState.captureProgress > .75) {
+            c.fillStyle = `rgba(255,255,235,${(encounterState.captureProgress - .75) * 2.4})`;
+            c.fillRect(0, 0, w, h);
+          }
+        } else {
+          const bob = Math.sin(Date.now() / 360) * 4;
+          c.fillStyle = '#344b3030'; c.beginPath(); c.ellipse(targetX, targetY + creatureSize * .78, creatureSize * .75, creatureSize * .18, 0, 0, Math.PI * 2); c.fill();
+          c.save(); c.shadowColor = '#fff9'; c.shadowBlur = 18;
+          c.strokeStyle = '#fffde5b8'; c.lineWidth = 2; c.beginPath();
+          c.arc(targetX, targetY + bob, creatureSize * 1.12 + Math.sin(Date.now() / 280) * 3, 0, Math.PI * 2); c.stroke();
+          c.restore();
+          drawCreatureArt(c, selected.species, targetX, targetY + bob, creatureSize, 1);
+        }
+
+        if (phase === 'throw') {
+          const t = encounterState.throwProgress, start = encounterState.throwStart, end = encounterState.throwEnd;
+          const x = start.x + (end.x - start.x) * t;
+          const y = start.y + (end.y - start.y) * t - Math.sin(t * Math.PI) * Math.min(90, h * .13);
+          drawCaptureOrb(c, x, y, 23 * (1 - t * .25));
+        } else if (phase !== 'capture') {
+          const ball = ballStart();
+          drawCaptureOrb(c, encounterState.aim ? encounterState.aim.x : ball.x, encounterState.aim ? encounterState.aim.y : ball.y, 23);
+        }
+      }
+
+      function drawSceneTree(c, x, y, size) {
+        c.fillStyle = '#8d7252'; c.fillRect(x - size * .08, y - size * .2, size * .16, size * .48);
+        c.fillStyle = '#719a68';
+        for (const [dx, dy, radius] of [[0,-.55,.34],[-.25,-.32,.27],[.24,-.31,.27],[0,-.16,.28]]) {
+          c.beginPath(); c.arc(x + size * dx, y + size * dy, size * radius, 0, Math.PI * 2); c.fill();
+        }
+      }
+
+      function drawCreatureArt(c, creature, x, y, size, alpha) {
+        c.save(); c.translate(x, y); c.globalAlpha = alpha;
+        const s = size / 60;
+        c.scale(s, s);
+        c.shadowColor = '#37563b40'; c.shadowBlur = 15; c.shadowOffsetY = 8;
+        if (creature.id === 'solbit') {
+          c.fillStyle = '#f2bf57';
+          for (let i = 0; i < 10; i++) {
+            c.save(); c.rotate(i * Math.PI / 5); c.beginPath(); c.roundRect(-5, -55, 10, 15, 5); c.fill(); c.restore();
+          }
+          c.beginPath(); c.arc(0, 0, 42, 0, Math.PI * 2); c.fill();
+        } else if (creature.id === 'gureum') {
+          c.fillStyle = '#aaa0d5';
+          for (const [cx, cy, r] of [[-25,5,24],[0,-10,32],[26,5,25],[0,17,34]]) { c.beginPath(); c.arc(cx, cy, r, 0, Math.PI * 2); c.fill(); }
+        } else if (creature.id === 'kkotbi') {
+          c.fillStyle = '#e898b3';
+          for (let i = 0; i < 6; i++) { c.save(); c.rotate(i * Math.PI / 3); c.beginPath(); c.ellipse(0,-29,15,27,0,0,Math.PI*2); c.fill(); c.restore(); }
+          c.fillStyle = '#efc35f'; c.beginPath(); c.arc(0,0,20,0,Math.PI*2); c.fill();
+        } else if (creature.id === 'bamgwi') {
+          c.fillStyle = '#777fad'; c.beginPath(); c.arc(0,0,43,0,Math.PI*2); c.fill();
+          c.fillStyle = '#d8d8eb'; c.beginPath(); c.arc(12,-8,30,0,Math.PI*2); c.fill();
+          c.fillStyle = '#777fad'; c.beginPath(); c.arc(25,-16,27,0,Math.PI*2); c.fill();
+        } else if (creature.id === 'bubblu') {
+          c.fillStyle = '#77bfdb'; c.beginPath(); c.moveTo(0,-51); c.bezierCurveTo(22,-22,43,0,38,19); c.bezierCurveTo(33,51,-34,51,-39,19); c.bezierCurveTo(-43,0,-22,-22,0,-51); c.fill();
+          c.fillStyle = '#c9f0ee'; c.beginPath(); c.ellipse(-18,-12,7,13,-.45,0,Math.PI*2); c.fill();
+        } else {
+          c.fillStyle = '#78b879'; c.beginPath(); c.ellipse(0,5,42,37,0,0,Math.PI*2); c.fill();
+          c.fillStyle = '#63a66a';
+          c.save(); c.rotate(-.5); c.beginPath(); c.ellipse(-17,-44,12,25,-.3,0,Math.PI*2); c.fill(); c.restore();
+          c.save(); c.rotate(.5); c.beginPath(); c.ellipse(18,-43,12,25,.3,0,Math.PI*2); c.fill(); c.restore();
+        }
+        c.shadowColor = 'transparent'; c.shadowBlur = 0; c.shadowOffsetY = 0;
+        c.fillStyle = '#31453d';
+        c.beginPath(); c.ellipse(-13,7,4,6,0,0,Math.PI*2); c.fill();
+        c.beginPath(); c.ellipse(13,7,4,6,0,0,Math.PI*2); c.fill();
+        c.strokeStyle = '#52624e'; c.lineWidth = 2; c.beginPath(); c.arc(0,14,7,.2,Math.PI-.2); c.stroke();
+        c.restore();
+      }
+
+      function drawCaptureOrb(c, x, y, radius) {
+        c.save(); c.translate(x, y);
+        c.shadowColor = '#238e7380'; c.shadowBlur = 17;
+        const orb = c.createRadialGradient(-radius * .35, -radius * .45, radius * .08, 0, 0, radius);
+        orb.addColorStop(0, '#f3fff0'); orb.addColorStop(.28, '#a9e3cf'); orb.addColorStop(1, '#43a58a');
+        c.fillStyle = orb; c.beginPath(); c.arc(0, 0, radius, 0, Math.PI * 2); c.fill();
+        c.shadowBlur = 0; c.strokeStyle = '#effff0'; c.lineWidth = 2; c.stroke();
+        c.strokeStyle = '#d7fff1'; c.lineWidth = Math.max(1.5, radius * .09);
+        c.beginPath(); c.moveTo(-radius * .38, radius * .2); c.quadraticCurveTo(0, -radius * .05, radius * .36, -radius * .35); c.stroke();
+        c.fillStyle = '#effff0'; c.beginPath(); c.arc(0, 0, radius * .12, 0, Math.PI * 2); c.fill();
+        c.restore();
+      }
+
+      function showToast(message) {
+        const toast = document.getElementById('toast');
+        toast.textContent = message;
+        toast.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toast.classList.remove('show'), 2700);
+      }
+
+      function positionFromEvent(event) {
+        const rect = canvas.getBoundingClientRect();
+        const screenX = event.clientX - rect.left, screenY = event.clientY - rect.top;
+        return {
+          x: (screenX - width / 2 + player.x * width * zoom) / (width * zoom),
+          y: (screenY - height / 2 + player.y * height * zoom) / (height * zoom)
+        };
+      }
+
+      function mapClick(event) {
+        if (event.target !== canvas) return;
+        const at = positionFromEvent(event);
+        const found = creatures.find(c => !c.caught && Math.hypot((c.x - at.x) * width, (c.y - at.y) * height) < 34);
+        if (found) { showCreature(found); return; }
+        const point = points.find(p => Math.hypot((p.x - at.x) * width, (p.y - at.y) * height) < 25);
+        if (point) { showToast(`${point.name}에 도착했어요. 잠깐 쉬어가세요!`); return; }
+        if (!locationMode) {
+          player.x = clamp(at.x, .04, .96); player.y = clamp(at.y, .12, .94);
+          walkedMeters += 12;
+          updateDistance();
+          lastMove = Date.now();
+          if (Math.random() < .38) addCreature();
+          draw();
+        } else {
+          showToast('실제 위치 모드에서는 GPS로 이동해 주세요.');
+        }
+      }
+
+      function clamp(value, min, max) { return Math.max(min, Math.min(max, value)); }
+
+      function updateDistance() {
+        document.getElementById('distance').textContent = walkedMeters < 1000 ? `${Math.round(walkedMeters)} m` : `${(walkedMeters / 1000).toFixed(1)} km`;
+      }
+
+      function metersBetween(a, b) {
+        const rad = Math.PI / 180;
+        const dLat = (b.latitude - a.latitude) * rad;
+        const dLon = (b.longitude - a.longitude) * rad;
+        const lat1 = a.latitude * rad, lat2 = b.latitude * rad;
+        const h = Math.sin(dLat / 2) ** 2 + Math.cos(lat1) * Math.cos(lat2) * Math.sin(dLon / 2) ** 2;
+        return 6371000 * 2 * Math.atan2(Math.sqrt(h), Math.sqrt(1 - h));
+      }
+
+      function useLocation() {
+        if (!navigator.geolocation) {
+          showToast('이 브라우저에서는 위치 기능을 사용할 수 없어요. 데모 산책을 이용해 주세요.');
+          return;
+        }
+        const button = document.getElementById('locationButton');
+        button.disabled = true; button.textContent = '위치 확인 중…';
+        navigator.geolocation.getCurrentPosition(position => {
+          geoAnchor = { latitude: position.coords.latitude, longitude: position.coords.longitude };
+          previousGeo = geoAnchor;
+          locationMode = true;
+          document.getElementById('gpsStatus').textContent = 'GPS 위치 사용 중';
+          document.getElementById('areaName').textContent = '내 주변 산책';
+          button.disabled = false; button.textContent = '⌖ 위치 사용 중';
+          button.setAttribute('aria-label', '위치 추적 중지');
+          showToast('현재 위치를 확인했어요. 걸으면 산책 거리에 반영됩니다.');
+          if (geoWatch !== null) navigator.geolocation.clearWatch(geoWatch);
+          geoWatch = navigator.geolocation.watchPosition(onPosition, onGeoError, { enableHighAccuracy: true, maximumAge: 5000, timeout: 15000 });
+        }, error => {
+          button.disabled = false; button.textContent = '⌖ 내 위치 사용';
+          showToast(geoErrorMessage(error));
+        }, { enableHighAccuracy: true, maximumAge: 0, timeout: 12000 });
+      }
+
+      function onPosition(position) {
+        const current = { latitude: position.coords.latitude, longitude: position.coords.longitude };
+        if (previousGeo) {
+          const moved = metersBetween(previousGeo, current);
+          if (moved >= 2 && moved < 250) {
+            walkedMeters += moved;
+            updateDistance();
+            if (Math.random() < Math.min(.6, moved / 50)) addCreature();
+          }
+        }
+        previousGeo = current;
+        if (geoAnchor) {
+          const latOffset = (current.latitude - geoAnchor.latitude) * 111320;
+          const lonOffset = (current.longitude - geoAnchor.longitude) * 111320 * Math.cos(current.latitude * Math.PI / 180);
+          player.x = clamp(.5 + lonOffset / (180 / zoom), .08, .92);
+          player.y = clamp(.52 - latOffset / (180 / zoom), .16, .91);
+        }
+        lastMove = Date.now();
+        draw();
+      }
+
+      function geoErrorMessage(error) {
+        if (error.code === error.PERMISSION_DENIED) return '위치 권한을 허용하지 않았어요. 데모 산책은 그대로 이용할 수 있어요.';
+        if (error.code === error.POSITION_UNAVAILABLE) return '현재 위치를 확인할 수 없어요. 잠시 후 다시 시도해 주세요.';
+        if (error.code === error.TIMEOUT) return '위치 확인 시간이 초과됐어요. 다시 시도하거나 데모 산책을 이용해 주세요.';
+        return '위치를 확인하지 못했어요. 데모 산책을 이용해 주세요.';
+      }
+
+      function onGeoError(error) {
+        document.getElementById('gpsStatus').textContent = 'GPS 연결 확인 필요';
+        showToast(geoErrorMessage(error));
+      }
+
+      function stopLocation() {
+        if (geoWatch !== null) navigator.geolocation.clearWatch(geoWatch);
+        geoWatch = null; locationMode = false; geoAnchor = null; previousGeo = null;
+        document.getElementById('gpsStatus').textContent = '산책 탐험';
+        const button = document.getElementById('locationButton');
+        button.disabled = false; button.textContent = '⌖ 내 위치 사용';
+        button.setAttribute('aria-label', '내 위치 사용');
+        showToast('위치 추적을 멈췄어요. 데모 산책으로 계속 둘러볼 수 있어요.');
+      }
+
+      function moveDemo(dt) {
+        if (locationMode) return;
+        let dx = (keys.has('d') || keys.has('arrowright') ? 1 : 0) - (keys.has('a') || keys.has('arrowleft') ? 1 : 0);
+        let dy = (keys.has('s') || keys.has('arrowdown') ? 1 : 0) - (keys.has('w') || keys.has('arrowup') ? 1 : 0);
+        if (pointer) {
+          dx += Math.sign(pointer.x - player.x) * Math.min(1, Math.abs(pointer.x - player.x) / .025);
+          dy += Math.sign(pointer.y - player.y) * Math.min(1, Math.abs(pointer.y - player.y) / .025);
+        }
+        if (!dx && !dy) return;
+        const length = Math.hypot(dx, dy) || 1;
+        const oldX = player.x, oldY = player.y;
+        player.x = clamp(player.x + dx / length * .15 * dt, .04, .96);
+        player.y = clamp(player.y + dy / length * .15 * dt, .12, .94);
+        const moved = Math.hypot((player.x - oldX) * width, (player.y - oldY) * height);
+        if (moved > 0) {
+          walkedMeters += moved * .09;
+          updateDistance();
+          if (Date.now() - lastMove > 3500 && Math.random() < .018) addCreature();
+          lastMove = Date.now();
+        }
+      }
+
+      function tick() {
+        const now = performance.now();
+        const dt = Math.min((now - previousFrame) / 1000, .05);
+        previousFrame = now;
+        moveDemo(dt);
+        draw();
+        updateEncounter(dt);
+        if (selected && encounterCtx) drawEncounter();
+        frame = requestAnimationFrame(tick);
+      }
+
+      let previousFrame = performance.now();
+      window.addEventListener('keydown', event => {
+        const key = event.key.toLowerCase();
+        if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' '].includes(key)) event.preventDefault();
+        if (key === 'escape' && selected) { closeDialog(); return; }
+        keys.add(key);
+      });
+      window.addEventListener('keyup', event => keys.delete(event.key.toLowerCase()));
+      window.addEventListener('blur', () => { keys.clear(); pointer = null; });
+      canvas.addEventListener('pointerdown', event => {
+        const at = positionFromEvent(event);
+        canvas.setPointerCapture(event.pointerId);
+        if (!locationMode) pointer = at;
+      });
+      canvas.addEventListener('pointermove', event => { if (pointer) pointer = positionFromEvent(event); });
+      canvas.addEventListener('pointerup', () => { pointer = null; });
+      canvas.addEventListener('pointercancel', () => { pointer = null; });
+      canvas.addEventListener('click', mapClick);
+      document.getElementById('locationButton').addEventListener('click', () => locationMode ? stopLocation() : useLocation());
+      document.getElementById('recenterButton').addEventListener('click', () => {
+        if (locationMode) { player.x = .5; player.y = .52; }
+        else { player.x = .5; player.y = .52; showToast('산책 지도 중심으로 돌아왔어요.'); }
+        draw();
+      });
+      document.getElementById('zoomButton').addEventListener('click', event => {
+        zoom = zoom >= 1.5 ? 1 : zoom + .25;
+        event.currentTarget.textContent = zoom > 1 ? '−' : '＋';
+        showToast(zoom > 1 ? '산책 지도를 확대했어요.' : '산책 지도를 기본 크기로 돌렸어요.');
+      });
+      overlay.addEventListener('click', event => { if (event.target === overlay) closeDialog(); });
+      window.addEventListener('resize', resize);
+
+      loadCollection();
+      resize();
+      for (let i = 0; i < 5; i++) addCreature();
+      frame = requestAnimationFrame(tick);
+    })();
+  </script>
+</body>
+</html>
